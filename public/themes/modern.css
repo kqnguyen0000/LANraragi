@@ -623,3 +623,8 @@ div.id4 {
   background: #43464e;
   color: #dddddd;
 }
+
+#select-bar {
+  background-color: rgba(52, 53, 59, 0.95);
+  color: #DDDDDD;
+}

@@ -317,6 +317,7 @@ LRR.buildThumbnailDiv = function (data, tagTooltip = true) {
                     ${LRR.buildStatusDiv(data)}
                     <a href="${reader_url}" title="${LRR.encodeHTML(data.title)}">${LRR.encodeHTML(data.title)}</a>
                 </div>
+                <input type="checkbox" class="select-check" id="select-${id}" title="Select this archive" />
                 <div class="${thumbCss}">
                     <a href="${reader_url}" title="${LRR.encodeHTML(data.title)}">
                         <img style="position:relative;" id="${id}_thumb" src="${new LRR.apiURL("/img/wait_warmly.jpg")}"/>

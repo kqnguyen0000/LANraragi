@@ -158,6 +158,10 @@
 						title="[% c.lh('Switch to Compact Mode') %]"></a>
 					<a class="fa fa-table fa-2x mode-toggle compact-toggle table-option" href="#"
 						title="[% c.lh('Switch to Thumbnail Mode') %]"></a>
+					[% IF userlogged %]
+					<input id="select-mode-toggle" class="favtag-btn table-option" type="button"
+						value="[% c.lh('Select') %]" title="[% c.lh('Toggle multi-select mode') %]" />
+					[% END %]
 				</div>
 			</div>
 
@@ -181,6 +185,21 @@
 
 		</div>
 	</div>
+
+	[% IF userlogged %]
+	<div id="select-bar" style="display:none;">
+		<span id="select-count-label"><span id="select-count">0</span> [% c.lh("selected") %]</span>
+		<button id="select-deselect-all" class="stdbtn">[% c.lh("Deselect All") %]</button>
+		<button id="select-clear-new" class="stdbtn">[% c.lh("Clear New") %]</button>
+		<span id="select-cat-section">
+			<select id="select-category" class="favtag-btn">
+				<option value="" disabled selected>[% c.lh("Add to Category...") %]</option>
+			</select>
+		</span>
+		<button id="select-delete" class="stdbtn" style="margin-left:auto;">[% c.lh("Delete") %]</button>
+		<a id="select-batch" class="stdbtn" href="#" title="[% c.lh('Open selected archives in Batch Operations') %]">[% c.lh("Batch Operations...") %]</a>
+	</div>
+	[% END %]
 
 	[% INCLUDE footer %]
 
