@@ -177,18 +177,3 @@ I18N.UploadTotal = "[% c.lh("Total") %]";
 I18N.ClickToEdit = "[% c.lh("Click here to edit metadata.") %]";
 I18N.UploadError = "[% c.lh("Error while processing file.") %]";
 I18N.DownloadError = "[% c.lh("Error while downloading file.") %]";
-
-I18N.SelectModeToggle = "[% c.lh("Select") %]";
-I18N.SelectModeDeselect = "[% c.lh("Deselect All") %]";
-I18N.SelectModeDelete = "[% c.lh("Delete") %]";
-I18N.SelectModeClearNew = "[% c.lh("Clear New") %]";
-I18N.SelectModeBatch = "[% c.lh("Batch Operations...") %]";
-I18N.SelectModeAddCat = "[% c.lh("Add to Category") %]";
-I18N.SelectModeNoCats = "[% c.lh("No categories available") %]";
-I18N.SelectModeCount = (n) => `[% c.lh("\${n} selected") %]`;
-I18N.SelectDeleteConfirm = "[% c.lh("Are you sure you want to delete all selected archives?") %]";
-I18N.SelectClearNewDone = "[% c.lh("Cleared new flag for selected archives.") %]";
-I18N.SelectDeleteDone = "[% c.lh("Deleted selected archives. Reloading...") %]";
-I18N.SelectAddCatDone = "[% c.lh("Added selected archives to category.") %]";
-I18N.SelectClearNewError = "[% c.lh("Error clearing new flag for some archives.") %]";
-I18N.SelectAddCatError = "[% c.lh("Error adding some archives to category.") %]";

@@ -38,27 +38,7 @@ Batch.initializeAll = function () {
                 $("#arclist").append(html);
             });
 
-            // Pre-check archives passed from the index multi-select mode
-            const preSelectedRaw = sessionStorage.getItem("batchSelectedIds");
-            if (preSelectedRaw) {
-                try {
-                    const preSelected = JSON.parse(preSelectedRaw);
-                    preSelected.forEach((id) => {
-                        const checkbox = document.getElementById(id);
-                        if (checkbox) {
-                            checkbox.checked = true;
-                            // Bring selected items to the top of the list for visibility
-                            checkbox.parentElement.parentElement.prepend(checkbox.parentElement);
-                        }
-                    });
-                } catch (e) {
-                    // eslint-disable-next-line no-console
-                    console.warn("Failed to parse batchSelectedIds from sessionStorage:", e);
-                }
-                sessionStorage.removeItem("batchSelectedIds");
-            } else {
-                Batch.checkUntagged();
-            }
+            Batch.checkUntagged();
         },
     )
         .finally(() => {

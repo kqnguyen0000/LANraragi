@@ -251,22 +251,10 @@ IndexTable.createdRow = function (row, data, dataIndex, cells) {
     // Update row with id and context-menu class
     row.id = data.arcid || data.id;
     row.classList.add("context-menu");
-
-    // Restore selection highlight if this archive is in the active selection
-    if (Index.isSelectMode && Index.selectedArchives.has(row.id)) {
-        row.classList.add("archive-selected");
-    }
-
     // Builds a id1 class div to jam in the thumb container for the given archive data
     if (localStorage.indexViewMode === "1") {
         // Build a thumb-like div with the data
         $("#thumbs_container").append(LRR.buildThumbnailDiv(data));
-
-        // Restore selection highlight in thumbnail view
-        if (Index.isSelectMode && Index.selectedArchives.has(row.id)) {
-            $(`div.id1#${row.id}`).addClass("archive-selected");
-            $(`#select-${row.id}`).prop("checked", true);
-        }
     }
 };
 

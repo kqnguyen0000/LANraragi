@@ -14,9 +14,6 @@ Index.isProgressLocal = true;
 Index.isProgressAuthenticated = true;
 Index.pageSize = 100;
 Index.pseudoCopyBtn = undefined;
-Index.isSelectMode = false;
-Index.selectedArchives = new Set();
-Index.lastSelectedId = null;
 
 /**
  * Initialize the Archive Index.
@@ -40,22 +37,6 @@ Index.initializeAll = function () {
     $(document).on("click.title-bookmark-icon", ".title-bookmark-icon", Index.toggleBookmarkStatusByIcon);
     $(document).on("keydown.quick-search", Index.handleQuickSearch);
     $(document).on("keydown.escape-overlay", Index.handleEscapeKey);
-
-    // Multi-select mode
-    $(document).on("click.select-mode-toggle", "#select-mode-toggle", Index.toggleSelectMode);
-    $(document).on("click.select-deselect-all", "#select-deselect-all", Index.clearSelection);
-    $(document).on("click.select-delete", "#select-delete", Index.batchDeleteSelected);
-    $(document).on("click.select-clear-new", "#select-clear-new", Index.batchClearNewSelected);
-    $(document).on("click.select-batch", "#select-batch", Index.openBatchWithSelected);
-    $(document).on("change.select-add-cat", "#select-category", Index.batchAddCategorySelected);
-
-    // Intercept archive clicks in select mode (but not bookmark icons or tag links)
-    $(document).on("click.select-archive", ".context-menu", function (e) {
-        if (!Index.isSelectMode) return;
-        if ($(e.target).closest(".thumbnail-bookmark-icon, .title-bookmark-icon, .gt").length > 0) return;
-        e.preventDefault();
-        Index.toggleArchiveSelection(this.id, e);
-    });
 
     // 0 = List view
     // 1 = Thumbnail view
@@ -922,9 +903,6 @@ Index.loadCategories = function () {
 
             // Add a listener on dropdown selection
             $("#catdropdown").on("change", () => Index.toggleCategory($("#catdropdown")[0].selectedOptions[0]));
-
-            // Keep the select-mode category dropdown in sync
-            Index.populateSelectCategoryDropdown(data);
         },
     );
 };
@@ -1065,219 +1043,6 @@ Index.resizableColumns = function () {
 Index.getColumnCount = function () {
     return localStorage.getItem("columnCount") ? parseInt(localStorage.getItem("columnCount")) : 2;
 }
-
-// #region Multi-select mode
-
-/**
- * Toggle multi-select mode on/off.
- */
-Index.toggleSelectMode = function () {
-    Index.isSelectMode = !Index.isSelectMode;
-    $("#select-mode-toggle").toggleClass("toggled", Index.isSelectMode);
-    $("body").toggleClass("select-mode", Index.isSelectMode);
-
-    if (!Index.isSelectMode) {
-        Index.clearSelection();
-    }
-};
-
-/**
- * Deselect all archives and hide the action bar.
- */
-Index.clearSelection = function () {
-    Index.selectedArchives.forEach((id) => Index.setArchiveVisualState(id, false));
-    Index.selectedArchives.clear();
-    Index.lastSelectedId = null;
-    Index.updateSelectBar();
-};
-
-/**
- * Toggle selection state of a single archive, with shift-click range support.
- * @param {string} id Archive ID
- * @param {MouseEvent} e Click event
- */
-Index.toggleArchiveSelection = function (id, e) {
-    if (e.shiftKey && Index.lastSelectedId && Index.lastSelectedId !== id) {
-        Index.rangeSelect(Index.lastSelectedId, id);
-    } else {
-        const selected = !Index.selectedArchives.has(id);
-        if (selected) {
-            Index.selectedArchives.add(id);
-        } else {
-            Index.selectedArchives.delete(id);
-        }
-        Index.setArchiveVisualState(id, selected);
-        Index.lastSelectedId = id;
-    }
-    Index.updateSelectBar();
-};
-
-/**
- * Apply or remove the selected CSS class for an archive in both thumbnail and list views.
- * @param {string} id Archive ID
- * @param {boolean} selected Whether the archive should appear selected
- */
-Index.setArchiveVisualState = function (id, selected) {
-    // Thumbnail view: the .id1 wrapper div
-    $(`div.id1#${id}`).toggleClass("archive-selected", selected);
-    $(`#select-${id}`).prop("checked", selected);
-    // List (compact) view: the <tr> row
-    $(`tr#${id}`).toggleClass("archive-selected", selected);
-};
-
-/**
- * Select/deselect all currently visible archives between two IDs.
- * @param {string} fromId First boundary ID (already selected)
- * @param {string} toId  Second boundary ID (just clicked)
- */
-Index.rangeSelect = function (fromId, toId) {
-    const visibleIds = [];
-
-    if (localStorage.indexViewMode === "1") {
-        // Thumbnail view
-        $("#thumbs_container .id1").each(function () { visibleIds.push(this.id); });
-    } else {
-        // Compact list view
-        IndexTable.dataTable.rows({ page: "current" }).every(function () {
-            const d = this.data();
-            if (d) visibleIds.push(d.arcid || d.id);
-        });
-    }
-
-    const fromIdx = visibleIds.indexOf(fromId);
-    const toIdx = visibleIds.indexOf(toId);
-    if (fromIdx === -1 || toIdx === -1) return;
-
-    const [start, end] = fromIdx < toIdx ? [fromIdx, toIdx] : [toIdx, fromIdx];
-    // Select if the target isn't already selected; deselect otherwise
-    const shouldSelect = !Index.selectedArchives.has(toId);
-
-    for (let i = start; i <= end; i++) {
-        const arcId = visibleIds[i];
-        if (shouldSelect) {
-            Index.selectedArchives.add(arcId);
-        } else {
-            Index.selectedArchives.delete(arcId);
-        }
-        Index.setArchiveVisualState(arcId, shouldSelect);
-    }
-    Index.lastSelectedId = toId;
-};
-
-/**
- * Update the floating action bar to reflect the current selection count.
- */
-Index.updateSelectBar = function () {
-    const count = Index.selectedArchives.size;
-    if (count === 0) {
-        $("#select-bar").hide();
-    } else {
-        $("#select-bar").show();
-        $("#select-count").text(count);
-    }
-};
-
-/**
- * Populate the category dropdown in the action bar.
- * Called after categories load so the options are up-to-date.
- * @param {Array} categories Array of {id, name} category objects
- */
-Index.populateSelectCategoryDropdown = function (categories) {
-    const sel = $("#select-category");
-    // Keep the placeholder option, remove any old category options
-    sel.find("option[data-cat]").remove();
-
-    if (categories.length === 0) {
-        sel.append(`<option data-cat value="" disabled>${I18N.SelectModeNoCats}</option>`);
-        return;
-    }
-
-    categories.forEach((cat) => {
-        sel.append(`<option data-cat value="${cat.id}">${LRR.encodeHTML(cat.name)}</option>`);
-    });
-};
-
-/**
- * Delete all selected archives after confirmation.
- */
-Index.batchDeleteSelected = function () {
-    if (Index.selectedArchives.size === 0) return;
-
-    LRR.showPopUp({
-        text: I18N.SelectDeleteConfirm,
-        icon: "warning",
-        showCancelButton: true,
-        focusConfirm: false,
-        confirmButtonText: I18N.ConfirmYes,
-        reverseButtons: true,
-        confirmButtonColor: "#d33",
-    }).then((result) => {
-        if (!result.isConfirmed) return;
-
-        const ids = Array.from(Index.selectedArchives);
-        const promises = ids.map((id) => fetch(new LRR.apiURL(`/api/archives/${id}`), { method: "DELETE" }).then((r) => r.json()));
-
-        Promise.all(promises).then(() => {
-            LRR.toast({ heading: I18N.SelectDeleteDone, icon: "success", hideAfter: 5000 });
-            Index.clearSelection();
-            Index.toggleSelectMode();
-            Server.callAPI("/api/search/cache", "DELETE", null, I18N.ErrorDeletingCache, null);
-            setTimeout(() => { document.location.reload(true); }, 2000);
-        }).catch((err) => LRR.showErrorToast(I18N.ArchiveDeletedError, err));
-    });
-};
-
-/**
- * Clear the "new" flag for all selected archives.
- */
-Index.batchClearNewSelected = function () {
-    if (Index.selectedArchives.size === 0) return;
-
-    const ids = Array.from(Index.selectedArchives);
-    const promises = ids.map((id) => fetch(new LRR.apiURL(`/api/archives/${id}/clear_new`), { method: "DELETE" }).then((r) => r.json()));
-
-    Promise.all(promises).then(() => {
-        LRR.toast({ heading: I18N.SelectClearNewDone, icon: "success", hideAfter: 5000 });
-        // Remove 🆕 status indicator from selected archive tiles/rows without a full reload
-        ids.forEach((id) => {
-            $(`div.id1#${id} .isnew, tr#${id} .isnew`).filter(function () {
-                return $(this).text().includes("🆕");
-            }).remove();
-        });
-        IndexTable.dataTable.ajax.reload(null, false);
-    }).catch((err) => LRR.showErrorToast(I18N.SelectClearNewError, err));
-};
-
-/**
- * Add all selected archives to the chosen category.
- */
-Index.batchAddCategorySelected = function () {
-    const catId = $("#select-category").val();
-    if (!catId || Index.selectedArchives.size === 0) return;
-
-    const ids = Array.from(Index.selectedArchives);
-    const promises = ids.map((id) => fetch(new LRR.apiURL(`/api/categories/${catId}/${id}`), { method: "PUT" }).then((r) => r.json()));
-
-    Promise.all(promises).then(() => {
-        LRR.toast({ heading: I18N.SelectAddCatDone, icon: "success", hideAfter: 5000 });
-        // Reset the dropdown back to the placeholder
-        $("#select-category").val("");
-    }).catch((err) => LRR.showErrorToast(I18N.SelectAddCatError, err));
-};
-
-/**
- * Store selected IDs in sessionStorage and open the Batch Operations page in a new tab.
- * The batch page will read these IDs and pre-check the matching archives.
- */
-Index.openBatchWithSelected = function (e) {
-    e.preventDefault();
-    if (Index.selectedArchives.size === 0) return;
-
-    sessionStorage.setItem("batchSelectedIds", JSON.stringify(Array.from(Index.selectedArchives)));
-    LRR.openInNewTab(new LRR.apiURL("/batch"));
-};
-
-// #endregion
 
 jQuery(() => {
     Index.initializeAll();
